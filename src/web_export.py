@@ -24,7 +24,10 @@ from src.ems_model import PARAMS_JSON
 from src.population import load_municipalities
 
 TEMPLATE = config.ROOT / "src" / "web" / "template.html"
+STYLES = config.ROOT / "src" / "web" / "styles.css"
+APP_JS = config.ROOT / "src" / "web" / "app.js"
 LEAFLET_CSS = config.ROOT / "src" / "web" / "vendor" / "leaflet.css"
+FONT = config.ROOT / "src" / "web" / "vendor" / "schibsted-grotesk-latin.woff2"
 OUT_HTML = config.OUTPUT / "hjertestarter_blindspots.html"
 PAGES_HTML = config.ROOT / "docs" / "index.html"
 
@@ -135,17 +138,16 @@ PROPOSAL_COLS = {
 
 def proposals_records(p: pd.DataFrame) -> list[dict]:
     out = p[list(PROPOSAL_COLS)].rename(columns=PROPOSAL_COLS).fillna("")
-    out["conv"] = p["anbefaling"].str.startswith(("Gør", "Genaktivér")).astype(int)
     return out.to_dict("records")
 
 
 def conversion_records(c: pd.DataFrame) -> list[dict]:
     cols = {
-        "rang": "r", "klasse": "kl", "lat": "lat", "lon": "lon", "kommune": "kom", "nuvaerende_adgang": "adg",
+        "rang": "r", "klasse": "kl", "lat": "lat", "lon": "lon", "kommune": "kom", "nuvaerende_adgang": "adg", "hjertestarter_id": "id",
         "ekstra_overlevere_pr_aar": "g", "ekstra_overlevere_pr_aar_2036": "g36", "beboere_kortere_tid": "pop",
         "tid_til_stoed_foer_min": "tb", "ambulance_responstid_min": "te", "hurtigere_end_ambulancen_inden_for_m": "rr",
     }
-    return c.head(500)[list(cols)].rename(columns=cols).to_dict("records")
+    return c[list(cols)].rename(columns=cols).to_dict("records")
 
 
 def public_records(p: pd.DataFrame) -> list[dict]:
@@ -159,14 +161,15 @@ def build_data() -> dict:
     demand = pd.read_parquet(proc / "demand_grid.parquet")
     access = pd.read_parquet(proc / "access_250m.parquet")
     proposals = pd.read_csv(out / "forslag_nye_hjertestartere.csv", keep_default_na=False)
-    efficient = pd.read_csv(proc / "uden_kvote.csv")
+    only_new = pd.read_csv(proc / "kun_nye.csv")
     kommuner = pd.read_csv(out / "kommuner_ranking.csv")
     kom_cols = ["kommune", "befolkning", "andel_land_pct", "median_tid_til_stoed_min", "median_ambulance_responstid_min",
                 "daekning_100m_pct", "daekning_500m_pct", "døgntilgængelige", "forventede_overlevere_pr_aar", "vaekst_60plus"]
     return {
         "summary": json.loads((out / "summary.json").read_text()),
         "curve": _r(proposals["ekstra_overlevere_pr_aar_2036"].cumsum(), 3),
-        "curveFree": _r(efficient["ekstra_overlevere_pr_aar_2036"].cumsum(), 3),
+        "curveNewOnly": _r(only_new["ekstra_overlevere_pr_aar_2036"].cumsum(), 3),
+        "curvePop": proposals["beboere_kortere_tid_kumuleret"].astype(int).tolist(),
         "proposals": proposals_records(proposals),
         "conversions": conversion_records(pd.read_csv(out / "forslag_goer_doegnaaben.csv")),
         "public": public_records(pd.read_csv(out / "offentlige_steder_uden_hjertestarter.csv", dtype={"postnr": str}, keep_default_na=False)),
@@ -190,11 +193,22 @@ def build_data() -> dict:
     }
 
 
-def main() -> None:
-    data = build_data()
+def script_json(data: dict) -> str:
+    """JSON til et <script>-element: `</` escapes, så tekst fra OSM og registret ikke kan lukke elementet."""
+    return json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+
+
+def render(data: dict) -> str:
+    font = base64.b64encode(FONT.read_bytes()).decode()
     html = TEMPLATE.read_text(encoding="utf-8")
     html = html.replace("/*__LEAFLET_CSS__*/", LEAFLET_CSS.read_text(encoding="utf-8"))
-    html = html.replace("/*__DATA__*/null", json.dumps(data, ensure_ascii=False, separators=(",", ":")))
+    html = html.replace("/*__STYLES__*/", STYLES.read_text(encoding="utf-8").replace("__FONT__", font))
+    html = html.replace("/*__APP__*/", APP_JS.read_text(encoding="utf-8"))
+    return html.replace("/*__DATA__*/null", script_json(data))
+
+
+def main() -> None:
+    html = render(build_data())
     OUT_HTML.write_text(html, encoding="utf-8")
     PAGES_HTML.parent.mkdir(parents=True, exist_ok=True)
     PAGES_HTML.write_text("<!doctype html>\n<html lang=\"da\">\n<head>\n<meta charset=\"utf-8\">\n"

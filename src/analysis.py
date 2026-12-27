@@ -156,7 +156,7 @@ def milestones(props: pd.DataFrame) -> dict:
         out[n] = {
             "ekstra_overlevere_pr_aar": round(float(top["ekstra_overlevere_pr_aar"].sum()), 2),
             "ekstra_overlevere_pr_aar_2036": round(float(top["ekstra_overlevere_pr_aar_2036"].sum()), 2),
-            "beboere_kortere_tid": int(top["beboere_kortere_tid"].sum()),
+            "beboere_kortere_tid": int(top["beboere_kortere_tid_kumuleret"].iloc[-1]),
             "fordeling": top["klasse"].value_counts().reindex(config.URBAN_CLASSES, fill_value=0).astype(int).to_dict(),
         }
     return out
@@ -180,9 +180,25 @@ def main() -> None:
     shares = placement.class_shares(demand)
     sites = placement.candidate_sites(demand, pois)
     print(f"Kandidatsteder: {len(sites):,}; kvoter by/mindre by/land: {np.round(shares, 3)}")
-    fair = placement.describe(placement.run(demand, sites, config.N_PROPOSALS, shares), demand, sites, pois, upgradable)
-    efficient = placement.pick_effects(placement.run(demand, sites, config.N_PROPOSALS, None), demand, sites)
-    conv = placement.conversions(demand, upgradable, shares)
+    pop = demand["pop"].to_numpy()
+
+    def effects(picks: list, where: pd.DataFrame) -> pd.DataFrame:
+        return placement.pick_effects(picks, demand, where).assign(
+            beboere_kortere_tid_kumuleret=placement.cumulative_residents(picks, pop)
+        )
+
+    # Den samlede plan: opgrader først, og placér de nye ud fra det, opgraderingerne ikke løser
+    up_sites = placement.upgrade_sites(demand, upgradable)
+    up_picks = placement.run(demand, up_sites, placement.N_UPGRADES, shares)
+    conv = placement.describe_upgrades(up_picks, demand, up_sites)
+    upgraded = placement.apply_picks(demand, up_sites, up_picks)
+    new_picks = placement.run(upgraded, sites, config.N_PROPOSALS, shares)
+    fair = placement.describe(new_picks, demand, sites, pois, upgradable).assign(
+        beboere_kortere_tid_kumuleret=placement.cumulative_residents(new_picks, pop)
+    )
+    # Til sammenligning: kun nye hjertestartere, med og uden krav om fordeling mellem by og land
+    only_new = effects(placement.run(demand, sites, config.N_PROPOSALS, shares), sites)
+    efficient = effects(placement.run(demand, sites, config.N_PROPOSALS, None), sites)
     public = public_places_without_aed(pois, aeds_any, demand)
     classes = class_table(demand)
 
@@ -196,6 +212,7 @@ def main() -> None:
     efficient[["rang", "klasse", "ekstra_overlevere_pr_aar", "ekstra_overlevere_pr_aar_2036"]].to_csv(
         config.PROCESSED / "uden_kvote.csv", index=False
     )
+    only_new[["rang", "ekstra_overlevere_pr_aar_2036"]].to_csv(config.PROCESSED / "kun_nye.csv", index=False)
 
     summary = {
         "hjertestartere_registreret": int(len(aeds)),
@@ -205,7 +222,13 @@ def main() -> None:
         "national_daekning": national_coverage(demand),
         "by_og_land": classes.reset_index(names="klasse").to_dict("records"),
         "kvoter": dict(zip(config.URBAN_CLASSES, np.round(shares, 4).tolist(), strict=True)),
-        "effekt_med_kvote": milestones(fair),
+        "effekt_opgraderinger": {
+            "antal": len(conv),
+            "ekstra_overlevere_pr_aar_2036": round(float(conv["ekstra_overlevere_pr_aar_2036"].sum()), 2),
+            "beboere_kortere_tid": int(placement.cumulative_residents(up_picks, pop)[-1]),
+        },
+        "effekt_nye_efter_opgradering": milestones(fair),
+        "effekt_med_kvote": milestones(only_new),
         "effekt_uden_kvote": milestones(efficient),
         "gammel_metode_fordeling": _old_distribution(),
         "ambulance": ambulance_summary(),
@@ -213,7 +236,7 @@ def main() -> None:
         "offentlige_steder_uden_hjertestarter_100m": int(len(public)),
     }
     (config.OUTPUT / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2))
-    keys = ("kvoter", "effekt_med_kvote", "effekt_uden_kvote", "gammel_metode_fordeling")
+    keys = ("kvoter", "effekt_opgraderinger", "effekt_nye_efter_opgradering", "effekt_med_kvote", "effekt_uden_kvote", "gammel_metode_fordeling")
     print(json.dumps({k: summary[k] for k in keys}, ensure_ascii=False, indent=1))
     print(classes.T)
 

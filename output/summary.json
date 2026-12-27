@@ -104,11 +104,16 @@
     "Mindre by/forstad": 0.3611,
     "Land": 0.371
   },
-  "effekt_med_kvote": {
+  "effekt_opgraderinger": {
+    "antal": 1000,
+    "ekstra_overlevere_pr_aar_2036": 5.16,
+    "beboere_kortere_tid": 390813
+  },
+  "effekt_nye_efter_opgradering": {
     "50": {
-      "ekstra_overlevere_pr_aar": 1.08,
-      "ekstra_overlevere_pr_aar_2036": 1.2,
-      "beboere_kortere_tid": 61455,
+      "ekstra_overlevere_pr_aar": 0.98,
+      "ekstra_overlevere_pr_aar_2036": 1.09,
+      "beboere_kortere_tid": 53637,
       "fordeling": {
         "By": 13,
         "Mindre by/forstad": 18,
@@ -116,9 +121,9 @@
       }
     },
     "100": {
-      "ekstra_overlevere_pr_aar": 1.91,
-      "ekstra_overlevere_pr_aar_2036": 2.12,
-      "beboere_kortere_tid": 108128,
+      "ekstra_overlevere_pr_aar": 1.73,
+      "ekstra_overlevere_pr_aar_2036": 1.92,
+      "beboere_kortere_tid": 95579,
       "fordeling": {
         "By": 27,
         "Mindre by/forstad": 36,
@@ -126,9 +131,9 @@
       }
     },
     "250": {
-      "ekstra_overlevere_pr_aar": 3.9,
-      "ekstra_overlevere_pr_aar_2036": 4.32,
-      "beboere_kortere_tid": 228881,
+      "ekstra_overlevere_pr_aar": 3.57,
+      "ekstra_overlevere_pr_aar_2036": 3.95,
+      "beboere_kortere_tid": 197437,
       "fordeling": {
         "By": 67,
         "Mindre by/forstad": 90,
@@ -136,9 +141,9 @@
       }
     },
     "500": {
-      "ekstra_overlevere_pr_aar": 6.54,
-      "ekstra_overlevere_pr_aar_2036": 7.23,
-      "beboere_kortere_tid": 386266,
+      "ekstra_overlevere_pr_aar": 6.04,
+      "ekstra_overlevere_pr_aar_2036": 6.67,
+      "beboere_kortere_tid": 334583,
       "fordeling": {
         "By": 134,
         "Mindre by/forstad": 181,
@@ -146,9 +151,9 @@
       }
     },
     "1000": {
-      "ekstra_overlevere_pr_aar": 10.84,
-      "ekstra_overlevere_pr_aar_2036": 11.95,
-      "beboere_kortere_tid": 649732,
+      "ekstra_overlevere_pr_aar": 10.08,
+      "ekstra_overlevere_pr_aar_2036": 11.1,
+      "beboere_kortere_tid": 565618,
       "fordeling": {
         "By": 268,
         "Mindre by/forstad": 361,
@@ -156,9 +161,71 @@
       }
     },
     "2000": {
-      "ekstra_overlevere_pr_aar": 17.52,
-      "ekstra_overlevere_pr_aar_2036": 19.25,
-      "beboere_kortere_tid": 1062186,
+      "ekstra_overlevere_pr_aar": 16.4,
+      "ekstra_overlevere_pr_aar_2036": 18.01,
+      "beboere_kortere_tid": 921022,
+      "fordeling": {
+        "By": 536,
+        "Mindre by/forstad": 722,
+        "Land": 742
+      }
+    }
+  },
+  "effekt_med_kvote": {
+    "50": {
+      "ekstra_overlevere_pr_aar": 1.09,
+      "ekstra_overlevere_pr_aar_2036": 1.21,
+      "beboere_kortere_tid": 61976,
+      "fordeling": {
+        "By": 13,
+        "Mindre by/forstad": 18,
+        "Land": 19
+      }
+    },
+    "100": {
+      "ekstra_overlevere_pr_aar": 1.93,
+      "ekstra_overlevere_pr_aar_2036": 2.14,
+      "beboere_kortere_tid": 109118,
+      "fordeling": {
+        "By": 27,
+        "Mindre by/forstad": 36,
+        "Land": 37
+      }
+    },
+    "250": {
+      "ekstra_overlevere_pr_aar": 3.93,
+      "ekstra_overlevere_pr_aar_2036": 4.35,
+      "beboere_kortere_tid": 225185,
+      "fordeling": {
+        "By": 67,
+        "Mindre by/forstad": 90,
+        "Land": 93
+      }
+    },
+    "500": {
+      "ekstra_overlevere_pr_aar": 6.59,
+      "ekstra_overlevere_pr_aar_2036": 7.3,
+      "beboere_kortere_tid": 379834,
+      "fordeling": {
+        "By": 134,
+        "Mindre by/forstad": 181,
+        "Land": 185
+      }
+    },
+    "1000": {
+      "ekstra_overlevere_pr_aar": 10.96,
+      "ekstra_overlevere_pr_aar_2036": 12.08,
+      "beboere_kortere_tid": 626374,
+      "fordeling": {
+        "By": 268,
+        "Mindre by/forstad": 361,
+        "Land": 371
+      }
+    },
+    "2000": {
+      "ekstra_overlevere_pr_aar": 17.72,
+      "ekstra_overlevere_pr_aar_2036": 19.47,
+      "beboere_kortere_tid": 1000602,
       "fordeling": {
         "By": 536,
         "Mindre by/forstad": 722,
@@ -168,63 +235,63 @@
   },
   "effekt_uden_kvote": {
     "50": {
-      "ekstra_overlevere_pr_aar": 1.17,
-      "ekstra_overlevere_pr_aar_2036": 1.31,
-      "beboere_kortere_tid": 81856,
+      "ekstra_overlevere_pr_aar": 1.18,
+      "ekstra_overlevere_pr_aar_2036": 1.32,
+      "beboere_kortere_tid": 82005,
       "fordeling": {
-        "By": 34,
+        "By": 33,
         "Mindre by/forstad": 10,
-        "Land": 6
+        "Land": 7
       }
     },
     "100": {
-      "ekstra_overlevere_pr_aar": 2.01,
-      "ekstra_overlevere_pr_aar_2036": 2.24,
-      "beboere_kortere_tid": 135835,
+      "ekstra_overlevere_pr_aar": 2.03,
+      "ekstra_overlevere_pr_aar_2036": 2.26,
+      "beboere_kortere_tid": 134286,
       "fordeling": {
-        "By": 58,
-        "Mindre by/forstad": 28,
+        "By": 56,
+        "Mindre by/forstad": 30,
         "Land": 14
       }
     },
     "250": {
-      "ekstra_overlevere_pr_aar": 4.07,
-      "ekstra_overlevere_pr_aar_2036": 4.52,
-      "beboere_kortere_tid": 262794,
+      "ekstra_overlevere_pr_aar": 4.1,
+      "ekstra_overlevere_pr_aar_2036": 4.56,
+      "beboere_kortere_tid": 259945,
       "fordeling": {
-        "By": 126,
-        "Mindre by/forstad": 92,
-        "Land": 32
+        "By": 128,
+        "Mindre by/forstad": 91,
+        "Land": 31
       }
     },
     "500": {
-      "ekstra_overlevere_pr_aar": 6.78,
-      "ekstra_overlevere_pr_aar_2036": 7.52,
-      "beboere_kortere_tid": 448423,
+      "ekstra_overlevere_pr_aar": 6.85,
+      "ekstra_overlevere_pr_aar_2036": 7.6,
+      "beboere_kortere_tid": 430147,
       "fordeling": {
-        "By": 259,
-        "Mindre by/forstad": 177,
+        "By": 256,
+        "Mindre by/forstad": 180,
         "Land": 64
       }
     },
     "1000": {
-      "ekstra_overlevere_pr_aar": 11.12,
-      "ekstra_overlevere_pr_aar_2036": 12.3,
-      "beboere_kortere_tid": 724137,
+      "ekstra_overlevere_pr_aar": 11.24,
+      "ekstra_overlevere_pr_aar_2036": 12.44,
+      "beboere_kortere_tid": 687833,
       "fordeling": {
-        "By": 444,
+        "By": 449,
         "Mindre by/forstad": 371,
-        "Land": 185
+        "Land": 180
       }
     },
     "2000": {
-      "ekstra_overlevere_pr_aar": 17.8,
-      "ekstra_overlevere_pr_aar_2036": 19.62,
-      "beboere_kortere_tid": 1153992,
+      "ekstra_overlevere_pr_aar": 17.99,
+      "ekstra_overlevere_pr_aar_2036": 19.83,
+      "beboere_kortere_tid": 1071371,
       "fordeling": {
         "By": 774,
-        "Mindre by/forstad": 799,
-        "Land": 427
+        "Mindre by/forstad": 803,
+        "Land": 423
       }
     }
   },

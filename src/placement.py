@@ -1,4 +1,8 @@
-"""Forslag til nye og opgraderede hjertestartere med samme målestok for by og land."""
+"""Samlet plan for opgraderede og nye hjertestartere med samme målestok for by og land.
+
+Opgraderinger af eksisterende hjertestartere vælges først. De nye steder optimeres oven på
+dem, så de to lister supplerer hinanden og ikke løser det samme hul to gange.
+"""
 
 from __future__ import annotations
 
@@ -10,9 +14,9 @@ from src import config
 from src.fair_optimize import FairPick, build_neighbourhoods, fair_greedy
 from src.load import unproject, xy
 from src.population import attach_municipality
-from src.survival import reach_radius, time_to_aed
+from src.survival import reach_radius, time_to_aed, time_to_defib
 
-CANDIDATE_BLOCK_M = 100  # én kandidat pr. 100 m blok (den mest befolkede 50 m celle)
+N_UPGRADES = 1000
 UPGRADE_SNAP_M = 75
 LOCAL_COLS = ("klasse", "t_ems", "responstid_min")  # arves fra nærmeste beboede celle
 UPGRADE_ADVICE = {
@@ -28,11 +32,10 @@ def class_shares(demand: pd.DataFrame) -> np.ndarray:
 
 
 def candidate_sites(demand: pd.DataFrame, pois: pd.DataFrame) -> pd.DataFrame:
-    """Beboede celler (én pr. 100 m blok) og navngivne offentlige steder, hvor et nyt sted kan forkorte tiden."""
+    """Alle beboede 50 m celler og navngivne offentlige steder, hvor et nyt sted kan forkorte tiden."""
     min_useful = time_to_aed(np.array([50.0]))[0]
     d = demand[(demand["pop"] >= 1) & (demand["t_now"] > min_useful)]
-    block = (np.floor(d["x"] / CANDIDATE_BLOCK_M).astype(np.int64) * 10_000_000 + np.floor(d["y"] / CANDIDATE_BLOCK_M).astype(np.int64))
-    cells = d.loc[d.groupby(block)["pop"].idxmax(), ["x", "y", *LOCAL_COLS]].assign(kilde="bolig", poi_idx=-1)
+    cells = d[["x", "y", *LOCAL_COLS]].assign(kilde="bolig", poi_idx=-1)
     near = _nearest_cell(pois, demand)
     useful = demand["t_now"].to_numpy()[near] > min_useful
     p = pois.loc[useful, ["x", "y"]].assign(**_local(demand, near[useful]), kilde="offentligt sted")
@@ -59,6 +62,28 @@ def run(demand: pd.DataFrame, sites: pd.DataFrame, k: int, shares: np.ndarray | 
     return fair_greedy(
         demand[config.OPT_WEIGHT].to_numpy(), demand["t_now"].to_numpy(), sites["klasse"].to_numpy(), hoods, k, shares
     )
+
+
+def apply_picks(demand: pd.DataFrame, sites: pd.DataFrame, picks: list[FairPick]) -> pd.DataFrame:
+    """Efterspørgslen, som den ser ud, når de valgte steder er etableret."""
+    dxy, dist = xy(demand), demand["dist_247"].to_numpy(copy=True)
+    sxy = xy(sites)
+    for p in picks:
+        cells = np.asarray(p.improved_cells, dtype=np.int64)
+        d_site = np.hypot(*(dxy[cells] - sxy[p.candidate]).T)
+        dist[cells] = np.minimum(dist[cells], d_site)
+    return demand.assign(dist_247=dist, t_now=time_to_defib(dist, demand["t_ems"].to_numpy()))
+
+
+def cumulative_residents(picks: list[FairPick], pop: np.ndarray) -> np.ndarray:
+    """Beboere med kortere tid efter hvert forslag i rækkefølgen; hver beboer tælles én gang."""
+    seen = np.zeros(len(pop), dtype=bool)
+    added = np.zeros(len(picks))
+    for i, p in enumerate(picks):
+        cells = np.asarray(p.improved_cells, dtype=np.int64)
+        added[i] = pop[cells][~seen[cells]].sum()
+        seen[cells] = True
+    return np.cumsum(added).round().astype(int)
 
 
 def pick_effects(picks: list[FairPick], demand: pd.DataFrame, sites: pd.DataFrame) -> pd.DataFrame:
@@ -131,10 +156,12 @@ def upgrade_advice(sites: pd.DataFrame, upgradable: pd.DataFrame) -> pd.DataFram
     )
 
 
-def conversions(demand: pd.DataFrame, upgradable: pd.DataFrame, shares: np.ndarray, k: int = 1000) -> pd.DataFrame:
+def upgrade_sites(demand: pd.DataFrame, upgradable: pd.DataFrame) -> pd.DataFrame:
+    return with_local_ems(upgradable, demand).assign(poi_idx=-1).reset_index(drop=True)
+
+
+def describe_upgrades(picks: list[FairPick], demand: pd.DataFrame, sites: pd.DataFrame) -> pd.DataFrame:
     """Eksisterende hjertestartere med åbningstid/utilgængelig, prioriteret som de nye steder."""
-    sites = with_local_ems(upgradable, demand).assign(poi_idx=-1).reset_index(drop=True)
-    picks = run(demand, sites, k, shares)
     eff = pick_effects(picks, demand, sites)
     chosen = sites.iloc[[p.candidate for p in picks]].reset_index(drop=True)
     return eff.drop(columns=["x", "y", "poi_idx"]).assign(

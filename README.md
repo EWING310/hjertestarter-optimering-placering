@@ -26,20 +26,23 @@ Danmark opdelt efter EU's urbaniseringsgrad (DEGURBA, GHSL-SMOD 2025):
 Beboere på landet venter i median 1,7 gange så længe på første stød som i bykernerne, og 44 % har ingen
 døgntilgængelig hjertestarter inden for 500 m.
 
-**Forslag til nye hjertestartere (fordelt efter hjertestop):**
+**Den samlede plan:** opgradér 1.000 eksisterende hjertestartere, og opstil derefter 2.000 nye dér, hvor
+opgraderingerne ikke rækker. Det giver ifølge modellen **23,2 ekstra overlevere pr. år** i 2036: 5,2 fra opgraderingerne og 18,0 fra
+de nye.
 
-| Nye | By | Mindre by | Land | Ekstra overlevere pr. år (2036) | Beboere med kortere tid |
+| Nye (efter opgraderingerne) | By | Mindre by | Land | Overlevere pr. år, nye | Overlevere pr. år, hele planen |
 |---:|---:|---:|---:|---:|---:|
-| 100 | 27 | 36 | 37 | 2,1 | 108.128 |
-| 500 | 134 | 181 | 185 | 7,2 | 386.266 |
-| 1.000 | 268 | 361 | 371 | 12,0 | 649.732 |
-| 2.000 | 536 | 722 | 742 | 19,3 | 1.062.186 |
+| 100 | 27 | 36 | 37 | 1,9 | 7,1 |
+| 500 | 134 | 181 | 185 | 6,7 | 11,8 |
+| 1.000 | 268 | 361 | 371 | 11,1 | 16,3 |
+| 2.000 | 536 | 722 | 742 | 18,0 | 23,2 |
 
-- **Fordelingen koster lidt:** samme optimering uden krav om fordeling giver 19,6 overlevere pr. år ved
-  2.000 nye, altså 1,9 % mere. Den første version af analysen talte kun beboere inden for 100 m og lagde 100 af de
-  første 100 forslag i bykerner og kun 60 af 2.000 på landet.
-- **Billige opgraderinger:** 69 af de 2.000 forslag ligger inden for 75 m af en eksisterende hjertestarter,
-  der kun har åbningstid (42) eller står som utilgængelig (27). `forslag_goer_doegnaaben.csv` prioriterer 1.000 af dem.
+- **Koordineringen betyder noget:** de tidligere to lister blev lavet hver for sig og løste delvist de samme huller.
+  Med samme antal tiltag gav de 22,1 overlevere pr. år mod 23,2 nu.
+- **Forudsætningen:** de nye placeringer regner med, at opgraderingerne bliver lavet. Opstilles kun de 2.000 nye fra
+  listen, er effekten 18,8 pr. år mod 19,5, hvis listen var optimeret alene.
+- **Fordelingen koster lidt:** 2.000 nye uden opgraderinger giver 19,5 overlevere pr. år med krav om fordeling mellem
+  by og land og 19,8 uden, altså 1,8 % mere.
 - **Offentlige steder:** 3.789 stationer, indkøbscentre, skoler og idrætsanlæg har ingen registreret
   hjertestarter inden for 100 m.
 - **Fremtid:** risikoen vokser mest frem mod 2036 i Horsens, Silkeborg, Brøndby, Høje-Taastrup og København (+15 %).
@@ -62,9 +65,11 @@ døgntilgængelig hjertestarter inden for 500 m.
    logit = 0,260 − 0,106·(tid til HLR) − 0,139·(tid til stød), med HLR efter 2 min. 25 % af hjertestop antages stødbare.
 5. **Optimering.** Hvert nyt sted vælges, så den samlede forventede overlevelse stiger mest (grådig facility location
    med lazy evaluation; målfunktionen er submodulær). Forslagene fordeles mellem by, mindre by og land efter
-   klassernes andel af hjertestoppene i 2036, så ethvert top-N udsnit har den fordeling. Kandidater er beboede celler
-   (én pr. 100 m-blok) og navngivne offentlige steder fra OpenStreetMap.
-6. **Følsomhed.** Skaleres responstiden med 0,8 eller 1,2, går 78–82 % af top 500-forslagene igen inden for 200 m.
+   klassernes andel af hjertestoppene i 2036, så ethvert top-N udsnit har den fordeling. Opgraderinger vælges først, og de
+   nye steder vælges ud fra den dækning, opgraderingerne giver. Kandidater er alle beboede 50 m-celler og navngivne
+   offentlige steder fra OpenStreetMap.
+6. **Følsomhed.** Skaleres responstiden med 0,8 eller 1,2, går 77–83 % af de første 500 nye steder
+   igen inden for 200 m, og 91–93 % af opgraderingerne er de samme.
 
 ### Ambulancen
 
@@ -103,7 +108,7 @@ døgntilgængelig hjertestarter inden for 500 m.
 
 | Fil | Indhold |
 |---|---|
-| `output/forslag_nye_hjertestartere.csv` | 2.000 prioriterede placeringer med område, kommune, værtssted, effekt og anbefaling |
+| `output/forslag_nye_hjertestartere.csv` | 2.000 prioriterede placeringer (efter opgraderingerne) med område, kommune, værtssted, effekt og anbefaling |
 | `output/forslag_goer_doegnaaben.csv` | 1.000 eksisterende hjertestartere, der bør gøres døgntilgængelige eller genaktiveres |
 | `output/offentlige_steder_uden_hjertestarter.csv` | Offentlige steder med mange besøgende uden hjertestarter ≤100 m |
 | `output/by_og_land.csv` | Adgang, ambulancetid og overlevelse pr. urbaniseringsgrad |
@@ -141,7 +146,12 @@ uv venv --python 3.13 .venv && uv pip install --python .venv/bin/python -r requi
 Kode i `src/`: `fetch_aeds`, `fetch_osm`, `landuse`, `population`, `projection`, `urbanization`, `ambulance`,
 `road_network`, `ems_model`, `survival`, `fair_optimize`, `placement`, `analysis`, `web_export`.
 
+Siden samles af `src/web/template.html`, `styles.css`, `app.js` og `src/web/vendor`. Farver og former følger
+sikkerhedsskiltene: grøn firkant = findes, gul trekant = opgradér, blå cirkel = opstil ny, rød = tid til første stød.
+Et link til én kommunes plan ser sådan ud: `…/#kommune=Vejen&vis=new`.
+
 ## Licens
 
 Koden er MIT-licenseret (se `LICENSE`). Data tilhører de respektive kilder: hjertestarterdata © TrygFonden /
-Dansk Hjertestarterregister, GHSL © EU JRC, Danmarks Statistik, © OpenStreetMap-bidragydere (ODbL), Esri.
+Dansk Hjertestarterregister, GHSL © EU JRC, Danmarks Statistik, © OpenStreetMap-bidragydere (ODbL), Esri. Skrifttypen Schibsted Grotesk er
+udgivet under SIL Open Font License.
